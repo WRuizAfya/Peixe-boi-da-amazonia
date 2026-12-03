@@ -83,6 +83,67 @@ Bun.serve({
         return jsonResponse({ success: true });
       });
     }
+	
+	
+    // REGAS: GET, POST, PUT
+    if (url.pathname === "/api/regas") {
+      if (req.method === "GET") {
+        const cid = url.searchParams.get("canteiro_id");
+        let q = `
+          SELECT r.*, c.nome as canteiro_nome, c.cultura as canteiro_cultura 
+          FROM regas r 
+          JOIN canteiros c ON r.canteiro_id = c.id
+        `;
+        const params = [];
+        if (cid && cid !== "todos") {
+          q += " WHERE r.canteiro_id = ?";
+          params.push(Number(cid));
+        }
+        q += " ORDER BY r.data DESC, r.id DESC";
+        return jsonResponse(db.query(q).all(...params));
+      }
+      if (req.method === "POST") {
+        return req.json().then(body => {
+          if (!body.canteiro_id || !body.data || !body.responsavel) {
+            return jsonResponse({ error: "Preencha todos os campos obrigatórios." }, 400);
+          }
+          if (body.data > getHojeISO()) {
+            return jsonResponse({ error: "A data da rega não pode ser futura." }, 400);
+          }
+          try {
+            const res = db.prepare("INSERT INTO regas (canteiro_id, data, responsavel, observacao) VALUES (?, ?, ?, ?)").run(
+              body.canteiro_id, body.data, body.responsavel, body.observacao || null
+            );
+            return jsonResponse({ id: res.lastInsertRowid }, 201);
+          } catch (err) {
+            if (err.message?.includes("UNIQUE constraint failed")) {
+              return jsonResponse({ error: "Já existe uma rega para este canteiro nesta data." }, 409);
+            }
+            return jsonResponse({ error: "Erro ao salvar rega." }, 500);
+          }
+        });
+      }
+    }
+
+    if (url.pathname.startsWith("/api/regas/") && req.method === "PUT") {
+      const id = Number(url.pathname.split("/").pop());
+      return req.json().then(body => {
+        if (body.data > getHojeISO()) {
+          return jsonResponse({ error: "A data da rega não pode ser futura." }, 400);
+        }
+        try {
+          db.prepare("UPDATE regas SET canteiro_id = ?, data = ?, responsavel = ?, observacao = ? WHERE id = ?").run(
+            body.canteiro_id, body.data, body.responsavel, body.observacao || null, id
+          );
+          return jsonResponse({ success: true });
+        } catch (err) {
+          if (err.message?.includes("UNIQUE constraint failed")) {
+            return jsonResponse({ error: "Já existe uma rega para este canteiro nesta data." }, 409);
+          }
+          return jsonResponse({ error: "Erro ao atualizar." }, 500);
+        }
+      });
+    }
 
 	
     return jsonResponse({ error: "Rota não encontrada" }, 404);
