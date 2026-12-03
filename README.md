@@ -80,47 +80,43 @@ diario-horta-campus/
 ├── index.html                 # Documento HTML base
 ├── package.json               # Dependências e scripts do projeto
 └── vite.config.js             # Configurações do bundler Vite
+```
+
 ---
 
 ## 6. Instalação e Execução
 
 ### 6.1. Pré-requisitos
 
-* **Node.js** (versão LTS recomendada) com gerenciador de pacotes **npm**, ou **Bun** instalado no ambiente.
+* **Bun** instalado no ambiente (responsável tanto pelo servidor backend e driver SQLite nativo quanto pela execução do frontend).
 
-### 6.2. Execução com npm
+### 6.2. Passo a Passo para Execução
+
+Como a aplicação possui backend e frontend desacoplados, é necessário manter **dois terminais abertos** na pasta raiz do projeto:
+
+**1. Clonar o repositório e instalar dependências:**
 
 ```bash
-# 1. Clonar o repositório
 git clone <url-do-repositorio>
-
-# 2. Acessar o diretório do projeto
 cd diario-horta-campus
-
-# 3. Instalar as dependências
-npm install
-
-# 4. Iniciar o servidor local de desenvolvimento
-npm run dev
-
-```
-
-Para gerar os arquivos otimizados de produção:
-
-```bash
-npm run build
-
-```
-
-### 6.3. Execução com Bun (Alternativa)
-
-```bash
 bun install
-bun run dev
-
 ```
 
-Após a inicialização do servidor, acesse a aplicação no navegador pelo endereço local exibido no terminal (por padrão, `http://localhost:5173`).
+**2. Terminal 1 — Iniciar o Servidor Backend e o Banco SQLite:**
+
+```bash
+bun run --watch server/index.js
+```
+
+*O servidor será iniciado em `http://localhost:3001` e criará automaticamente o arquivo `horta.sqlite` com dois canteiros iniciais.*
+
+**3. Terminal 2 — Iniciar a Interface Frontend (React + Vite):**
+
+```bash
+bun run dev
+```
+
+*Acesse a aplicação no navegador pelo endereço local exibido no terminal (por padrão, `http://localhost:5173`).*
 
 ---
 
@@ -129,13 +125,14 @@ Após a inicialização do servidor, acesse a aplicação no navegador pelo ende
 Para validar a conformidade da aplicação com os requisitos e regras de negócio, execute os casos de teste descritos abaixo:
 
 | Caso de Teste | Procedimento | Resultado Esperado |
-| --- | --- | --- |
-| **CT01 — Histórico em dias distintos** | Cadastrar duas regas em datas diferentes (ex.: ontem e hoje) para o **Canteiro A**. | Ambos os registros são salvos, listados em ordem decrescente (mais recente primeiro) e o painel de resumo exibe a rega de hoje para o **Canteiro A**. |
-| **CT02 — Bloqueio de duplicidade diária** | Tentar cadastrar uma segunda rega na data de hoje para o mesmo **Canteiro A**. | O sistema bloqueia o salvamento e exibe alerta informando que já existe registro para este canteiro nesta data (RN02). |
-| **CT03 — Independência entre canteiros** | Cadastrar uma rega na data de hoje para o **Canteiro B**. | O registro é aceito normalmente, pois a restrição de unicidade aplica-se individualmente por canteiro. |
-| **CT04 — Validação de data futura** | Tentar cadastrar uma rega com data posterior ao dia atual. | O sistema impede o cadastro por violar a restrição temporal (RN01). |
+| :--- | :--- | :--- |
+| **CT01 — Histórico em dias distintos** | Cadastrar duas regas em datas diferentes (ex.: ontem e hoje) para o **Canteiro Norte**. | Ambos os registros são salvos no SQLite, listados em ordem decrescente (mais recente primeiro) e o resumo exibe a rega de hoje como última rega. |
+| **CT02 — Bloqueio de duplicidade diária** | Tentar cadastrar uma segunda rega na data de hoje para o mesmo **Canteiro Norte**. | A API bloqueia o salvamento (HTTP 409) e exibe alerta informando que já existe registro para este canteiro nesta data (RN02). |
+| **CT03 — Independência entre canteiros** | Cadastrar uma rega na data de hoje para o **Canteiro Sul**. | O registro é aceito normalmente, pois a restrição `UNIQUE(canteiro_id, data)` aplica-se individualmente por canteiro. |
+| **CT04 — Validação de data futura** | Tentar cadastrar uma rega com data posterior ao dia atual. | O sistema impede o cadastro tanto no seletor de data quanto na API por violar a restrição temporal (RN01). |
 
 ---
+
 
 ## 8. Integrantes do Grupo
 
@@ -148,3 +145,4 @@ Para validar a conformidade da aplicação com os requisitos e regras de negóci
 * Regieglison Felipe Oliveira Maciel
 * Vítor da Silva Mota
 * Wenceslau Ruiz
+* Jaime Vitor Martins Cunha
