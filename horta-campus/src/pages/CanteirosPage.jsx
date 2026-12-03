@@ -9,7 +9,7 @@
       const [canteiroSelecionado, setCanteiroSelecionado] = useState(null);
 
       async function carregarCanteiros() {
-        const res = await fetch(${API_URL}/canteiros);
+		const res = await fetch(`${API_URL}/canteiros`);
         setCanteiros(await res.json());
       }
 
@@ -18,7 +18,7 @@
       }, []);
 
       async function handleSave(dados) {
-        const url = dados.id ? ${API_URL}/canteiros/${dados.id} : ${API_URL}/canteiros;
+        const url = dados.id ? `${API_URL}/canteiros/${dados.id}` : `${API_URL}/canteiros`;
         const method = dados.id ? "PUT" : "POST";
 
         await fetch(url, {
@@ -32,7 +32,7 @@
       function formatarData(dataISO) {
         if (!dataISO) return "Nunca regado";
         const [ano, mes, dia] = dataISO.split("-");
-        return ${dia}/${mes}/${ano};
+        return `${dia}/${mes}/${ano}`;
       }
 
       return (

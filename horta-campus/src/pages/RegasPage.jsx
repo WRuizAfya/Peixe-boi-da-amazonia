@@ -4,7 +4,7 @@ const API_URL = "http://localhost:3001/api";
 
 function getHojeLocal() {
   const hoje = new Date();
-  return ${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")};
+  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
 }
 
 export function RegasPage() {
@@ -23,8 +23,8 @@ export function RegasPage() {
 
   async function carregarDados() {
     const [resC, resR] = await Promise.all([
-      fetch(${API_URL}/canteiros),
-      fetch(${API_URL}/regas?canteiro_id=${filtroCanteiro})
+      fetch(`${API_URL}/canteiros`),
+      fetch(`${API_URL}/regas?canteiro_id=${filtroCanteiro}`)
     ]);
     const dC = await resC.json();
     const dR = await resR.json();
@@ -50,7 +50,7 @@ export function RegasPage() {
     setErro(null);
 
     const payload = { canteiro_id: Number(canteiroId), data, responsavel, observacao };
-    const url = editandoId ? ${API_URL}/regas/${editandoId} : ${API_URL}/regas;
+    const url = editandoId ? `${API_URL}/regas/${editandoId}` : `${API_URL}/regas`;
     const res = await fetch(url, {
       method: editandoId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
