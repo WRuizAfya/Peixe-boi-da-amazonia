@@ -1,7 +1,6 @@
-
 # Diário da Horta do Campus
 
-Aplicação web desenvolvida para o controle, registro e consulta histórica das regas realizadas nos canteiros da horta do campus. O sistema permite acompanhar quando cada cultivo recebeu irrigação pela última vez, garantindo rastreabilidade operacional e evitando falhas ou excessos no manejo hídrico.
+Aplicação web full-stack desenvolvida para o controle, registro e consulta histórica das regas realizadas nos canteiros da horta. O sistema permite acompanhar quando cada cultivo recebeu irrigação pela última vez, garantindo rastreabilidade operacional com persistência em banco de dados relacional e evitando falhas ou excessos no manejo hídrico.
 
 ---
 
@@ -9,78 +8,78 @@ Aplicação web desenvolvida para o controle, registro e consulta histórica das
 
 - **Instituição:** Centro Universitário São Lucas (Afya)
 - **Disciplina:** Programação para Sistemas Web
-- **Tecnologias Base:** React, Vite e JavaScript (ES6+)
+- **Tecnologias Base:** React, Vite, JavaScript (ES6+), Bun e SQLite (`bun:sqlite`)
 
 ---
 
 ## 2. Objetivos e Escopo
 
-A gestão manual de irrigação dificulta a verificação rápida de quais canteiros já foram atendidos no dia corrente ou há quanto tempo determinada cultura foi regada. Esta aplicação centraliza os lançamentos em interface web responsiva, estruturada em componentes reutilizáveis, atendendo aos seguintes requisitos funcionais:
+A gestão manual de irrigação dificulta a verificação rápida de quais canteiros já foram atendidos no dia corrente ou há quanto tempo determinada cultura foi regada. Esta aplicação centraliza os lançamentos em uma interface web estruturada em componentes e páginas dedicadas, integrada a uma API REST com persistência em SQLite, atendendo aos seguintes requisitos funcionais:
 
-- **RF01 — Cadastro de Regas:** Registrar novas operações de rega informando o canteiro, a data da execução, o nome fictício do responsável e uma observação opcional.
-- **RF02 — Edição de Regas:** Permitir a alteração de registros previamente cadastrados para correção de dados.
-- **RF03 — Listagem Cronológica:** Exibir o histórico completo de regas ordenado da data mais recente para a mais antiga.
-- **RF04 — Filtragem por Canteiro:** Disponibilizar seletor para filtrar os registros exibidos de acordo com um canteiro específico.
-- **RF05 — Resumo da Última Rega:** Apresentar um painel consolidado contendo os dados da rega mais recente de cada canteiro cadastrado.
+- **RF01 — Cadastro e Edição de Canteiros:** Permitir a criação e atualização de canteiros (nome e cultura) via janela modal sem necessidade de trocar de página.
+- **RF02 — Cadastro de Regas:** Registrar novas operações de rega informando o canteiro, a data da execução, o nome fictício do responsável e uma observação opcional.
+- **RF03 — Edição de Regas:** Permitir a alteração de registros previamente cadastrados para correção de dados.
+- **RF04 — Listagem Cronológica:** Exibir o histórico completo de regas ordenado da data mais recente para a mais antiga.
+- **RF05 — Filtragem por Canteiro:** Disponibilizar seletor para filtrar os registros exibidos de acordo com um canteiro específico.
+- **RF06 — Resumo da Última Rega:** Apresentar um painel consolidado contendo a data da rega mais recente de cada canteiro cadastrado.
 
 ---
 
-## 3. Modelagem de Dados
+## 3. Modelagem de Dados (SQLite)
 
-A estrutura de dados da aplicação é composta por duas entidades principais:
+A persistência é realizada no arquivo `horta.sqlite` por meio de duas tabelas relacionais com integridade referencial ativada (`PRAGMA foreign_keys = ON`):
 
-### 3.1. Canteiro
+### 3.1. Tabela `canteiros`
 
-| Atributo | Tipo | Obrigatoriedade | Descrição |
+| Coluna | Tipo SQLite | Restrições | Descrição |
 | :--- | :--- | :--- | :--- |
-| `id` | `number` / `string` | Obrigatório | Identificador único do canteiro. |
-| `nome` | `string` | Obrigatório | Designação ou identificação do canteiro no campus. |
-| `cultura` | `string` | Obrigatório | Espécie ou cultura vegetal plantada no canteiro. |
+| `id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Identificador único do canteiro. |
+| `nome` | `TEXT` | `NOT NULL` | Designação ou identificação do canteiro. |
+| `cultura` | `TEXT` | `NOT NULL` | Espécie ou cultura vegetal plantada no canteiro. |
 
-### 3.2. Registro de Rega
+### 3.2. Tabela `regas`
 
-| Atributo | Tipo | Obrigatoriedade | Descrição |
+| Coluna | Tipo SQLite | Restrições | Descrição |
 | :--- | :--- | :--- | :--- |
-| `id` | `number` / `string` | Obrigatório | Identificador único do registro de rega. |
-| `canteiroId` | `number` / `string` | Obrigatório | Referência ao canteiro em que a rega foi realizada. |
-| `data` | `string` (ISO `YYYY-MM-DD`) | Obrigatório | Data em que a rega ocorreu. |
-| `responsavel` | `string` | Obrigatório | Nome fictício do integrante que efetuou a rega. |
-| `observacao` | `string` | Opcional | Anotações complementares sobre o estado do solo ou cultivo. |
+| `id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Identificador único do registro de rega. |
+| `canteiro_id` | `INTEGER` | `NOT NULL`, `FOREIGN KEY` | Referência ao `id` do canteiro regado. |
+| `data` | `TEXT` | `NOT NULL`, `UNIQUE(canteiro_id, data)` | Data da rega no formato ISO `YYYY-MM-DD`. |
+| `responsavel` | `TEXT` | `NOT NULL` | Nome fictício do integrante que efetuou a rega. |
+| `observacao` | `TEXT` | Opcional (`NULL` permitido) | Anotações complementares sobre o estado do solo ou cultivo. |
 
 ---
 
 ## 4. Regras de Negócio
 
-O sistema aplica duas validações obrigatórias no momento do cadastro e da edição de registros:
+O sistema aplica duas validações obrigatórias no frontend e no backend (API e banco de dados):
 
-1. **RN01 — Restrição Temporal:** A data informada para a rega deve ser igual ou anterior à data atual do sistema (`data <= hoje`). Lançamentos com datas futuras são bloqueados.
-2. **RN02 — Unicidade Diária por Canteiro:** É permitido apenas **um registro de rega por canteiro em um mesmo dia**. Caso já exista um lançamento para o canteiro selecionado na data informada, o sistema impede o cadastro duplicado.
+1. **RN01 — Restrição Temporal:** A data informada para a rega deve ser igual ou anterior à data atual do sistema (`data <= hoje`). Lançamentos com datas futuras são bloqueados tanto pelo atributo `max` do formulário quanto pela validação no servidor.
+2. **RN02 — Unicidade Diária por Canteiro:** É permitido apenas **um registro de rega por canteiro em um mesmo dia**. A restrição `UNIQUE(canteiro_id, data)` no SQLite impede lançamentos duplicados, fazendo a API retornar status HTTP `409 Conflict` com mensagem explicativa.
 
 ---
 
 ## 5. Arquitetura e Estrutura de Diretórios
 
-O projeto segue a arquitetura modular baseada em componentes e separação de responsabilidades proposta para aplicações React com Vite:
+O projeto separa a camada de servidor/persistência (`server/`) da interface de usuário em React (`src/`):
 
 ```text
 diario-horta-campus/
-├── public/                  # Arquivos estáticos públicos
+├── server/
+│   ├── db.js                  # Conexão bun:sqlite, criação de tabelas e dados iniciais (seed)
+│   └── index.js               # Servidor HTTP nativo (Bun.serve) com endpoints REST
 ├── src/
-│   ├── assets/              # Imagens e recursos importados via código
-│   ├── components/          # Componentes específicos do domínio da aplicação
-│   │   └── ui/              # Componentes genéricos e reutilizáveis de interface
-│   ├── data/                # Dados iniciais de canteiros e registros de exemplo
-│   ├── pages/               # Páginas e organização de visualizações
-│   ├── App.css              # Estilos específicos do componente raiz
-│   ├── App.jsx              # Componente principal e orquestração de estado
-│   ├── index.css            # Estilos globais da aplicação
-│   └── main.jsx             # Ponto de entrada e montagem no elemento root
-├── index.html               # Documento HTML base
-├── package.json             # Dependências e scripts do projeto
-└── vite.config.js           # Configurações do bundler Vite
-
-```
-
+│   ├── components/
+│   │   ├── CanteiroModal.jsx  # Modal para cadastro e edição de canteiros na mesma tela
+│   │   └── Navbar.jsx         # Barra de navegação entre o Diário de Regas e Canteiros
+│   ├── pages/
+│   │   ├── CanteirosPage.jsx  # Tela de listagem e gerenciamento de canteiros
+│   │   └── RegasPage.jsx      # Página dedicada ao diário, formulário e histórico de regas
+│   ├── App.jsx                # Orquestração da navegação entre páginas
+│   └── main.jsx               # Ponto de entrada e montagem da aplicação React
+├── horta.sqlite               # Banco de dados SQLite gerado automaticamente na execução
+├── index.html                 # Documento HTML base
+├── package.json               # Dependências e scripts do projeto
+└── vite.config.js             # Configurações do bundler Vite
 ---
 
 ## 6. Instalação e Execução
